@@ -1,0 +1,24 @@
+# Rust
+/target/
+Cargo.lock
+
+# Node
+node_modules/
+ui/dist/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Tauri
+/src-tauri/target/
+/src-tauri/gen/
+
+# Vendor binaries (large, not tracked)
+/src-tauri/vendor/*.exe

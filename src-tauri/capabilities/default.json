@@ -1,0 +1,13 @@
+{
+  "identifier": "default",
+  "description": "默认权限",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:event:default",
+    "core:window:default",
+    "core:webview:default",
+    "dialog:default",
+    "shell:allow-open"
+  ]
+}
