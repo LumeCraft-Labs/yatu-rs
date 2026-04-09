@@ -1,7 +1,13 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+#[cfg(windows)]
+use std::os::windows::process::CommandExt;
+
 use crate::types::{CompressRequest, CompressResult, ImageFormat, OutputType};
+
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x08000000;
 
 /// 获取 vendor 二进制路径
 fn vendor_path(exe_name: &str) -> PathBuf {
@@ -46,15 +52,17 @@ pub fn detect_format(data: &[u8]) -> Option<ImageFormat> {
 /// JPEG 压缩: quality = 100 - level
 fn compress_jpeg(input_path: &Path, output_path: &Path, level: u8) -> Result<(), String> {
     let quality = (100u8).saturating_sub(level).max(1);
-    let status = Command::new(vendor_path("cjpeg.exe"))
-        .args([
+    let mut cmd = Command::new(vendor_path("cjpeg.exe"));
+    cmd.args([
             "-quality",
             &quality.to_string(),
             "-outfile",
             output_path.to_str().unwrap_or_default(),
             input_path.to_str().unwrap_or_default(),
-        ])
-        .output()
+        ]);
+    #[cfg(windows)]
+    cmd.creation_flags(CREATE_NO_WINDOW);
+    let status = cmd.output()
         .map_err(|e| format!("cjpeg 执行失败: {e}"))?;
 
     if !status.status.success() {
@@ -75,15 +83,17 @@ fn compress_png(input_path: &Path, output_path: &Path, level: u8) -> Result<(), 
     if level <= 2 {
         // 无损: oxipng
         let opt_level = if level <= 1 { "1" } else { "5" };
-        let status = Command::new(vendor_path("oxipng.exe"))
-            .args([
+        let mut cmd = Command::new(vendor_path("oxipng.exe"));
+        cmd.args([
                 "-o",
                 opt_level,
                 "--strip",
                 "safe",
                 output_path.to_str().unwrap_or_default(),
-            ])
-            .output()
+            ]);
+        #[cfg(windows)]
+        cmd.creation_flags(CREATE_NO_WINDOW);
+        let status = cmd.output()
             .map_err(|e| format!("oxipng 执行失败: {e}"))?;
 
         if !status.status.success() {
@@ -101,8 +111,8 @@ fn compress_png(input_path: &Path, output_path: &Path, level: u8) -> Result<(), 
         let q_max = (base_quality + 35).min(100);
 
         let quality_arg = format!("{q_min}-{q_max}");
-        let status = Command::new(vendor_path("pngquant.exe"))
-            .args([
+        let mut cmd = Command::new(vendor_path("pngquant.exe"));
+        cmd.args([
                 "--quality",
                 &quality_arg,
                 "--speed",
@@ -112,8 +122,10 @@ fn compress_png(input_path: &Path, output_path: &Path, level: u8) -> Result<(), 
                 output_path.to_str().unwrap_or_default(),
                 "--",
                 input_path.to_str().unwrap_or_default(),
-            ])
-            .output()
+            ]);
+        #[cfg(windows)]
+        cmd.creation_flags(CREATE_NO_WINDOW);
+        let status = cmd.output()
             .map_err(|e| format!("pngquant 执行失败: {e}"))?;
 
         // pngquant returns 99 when quality can't be met, treat as non-error
@@ -132,16 +144,18 @@ fn compress_gif(input_path: &Path, output_path: &Path, level: u8) -> Result<(), 
     let colors = ((10.0 - level as f64) / 9.0 * 223.0).round() as u32 + 32;
     let colors = colors.clamp(2, 256);
 
-    let status = Command::new(vendor_path("gifsicle.exe"))
-        .args([
+    let mut cmd = Command::new(vendor_path("gifsicle.exe"));
+    cmd.args([
             "-O3",
             "--colors",
             &colors.to_string(),
             "-o",
             output_path.to_str().unwrap_or_default(),
             input_path.to_str().unwrap_or_default(),
-        ])
-        .output()
+        ]);
+    #[cfg(windows)]
+    cmd.creation_flags(CREATE_NO_WINDOW);
+    let status = cmd.output()
         .map_err(|e| format!("gifsicle 执行失败: {e}"))?;
 
     if !status.status.success() {
@@ -158,15 +172,17 @@ fn convert_to_webp(input_path: &Path, output_path: &Path, level: u8) -> Result<(
     let quality = (100.0 - 5.0 * level as f64).round() as u8;
     let quality = quality.max(1);
 
-    let status = Command::new(vendor_path("cwebp.exe"))
-        .args([
+    let mut cmd = Command::new(vendor_path("cwebp.exe"));
+    cmd.args([
             "-q",
             &quality.to_string(),
             input_path.to_str().unwrap_or_default(),
             "-o",
             output_path.to_str().unwrap_or_default(),
-        ])
-        .output()
+        ]);
+    #[cfg(windows)]
+    cmd.creation_flags(CREATE_NO_WINDOW);
+    let status = cmd.output()
         .map_err(|e| format!("cwebp 执行失败: {e}"))?;
 
     if !status.status.success() {

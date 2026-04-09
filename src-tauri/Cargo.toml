@@ -1,8 +1,8 @@
 [package]
 name = "yatu-rs"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
-description = "图压 - 图片压缩工具"
+description = "压图 - 图片压缩工具"
 license = "MIT"
 
 [dependencies]
