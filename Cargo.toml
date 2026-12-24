@@ -1,24 +1,30 @@
 [package]
 name = "yatu-rs"
-version = "0.1.1"
+version = "1.0.0"
 edition = "2024"
+rust-version = "1.89"
 description = "压图 - 图片压缩工具"
 license = "MIT"
+build = "build.rs"
 
 [dependencies]
-tauri = { version = "2", features = [] }
-tauri-plugin-dialog = "2"
-tauri-plugin-shell = "2"
+cpui = "0.4.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1", features = ["full"] }
 uuid = { version = "1", features = ["v4"] }
 infer = "0.19"
 tempfile = "3"
 dirs = "6"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp"] }
 
 [build-dependencies]
-tauri-build = { version = "2", features = [] }
+sha2 = "0.10"
+winres = "0.1"
+
+[package.metadata.winres]
+FileDescription = "压图 - 图片压缩工具"
+ProductName = "压图"
+OriginalFilename = "yatu-rs.exe"
 
 [profile.release]
 opt-level = "z"
@@ -26,7 +32,3 @@ lto = true
 strip = true
 codegen-units = 1
 panic = "abort"
-
-[features]
-default = ["custom-protocol"]
-custom-protocol = ["tauri/custom-protocol"]
